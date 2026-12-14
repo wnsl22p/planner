@@ -1,0 +1,373 @@
+  <script>
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+    const DEFAULT_TOPICS = [
+      { id: 'today', name: '오늘 할 일', tasks: [] },
+      { id: 'important', name: '중요한 일', tasks: [] },
+      { id: 'performance', name: '수행평가', tasks: [] },
+      { id: 'korean', name: '국어', tasks: [] },
+      { id: 'english', name: '영어', tasks: [] },
+      { id: 'math', name: '수학', tasks: [] },
+      { id: 'science', name: '과학', tasks: [] },
+      { id: 'social', name: '사회', tasks: [] },
+      { id: 'history', name: '한국사', tasks: [] }
+    ];
+
+    let topics = JSON.parse(localStorage.getItem('customTopicChecklist')) || DEFAULT_TOPICS;
+
+    function cleanExpiredTasks() {
+      const now = Date.now();
+      let changed = false;
+
+      topics.forEach(topic => {
+        const beforeLen = topic.tasks.length;
+        topic.tasks = topic.tasks.filter(task => {
+          if (task.done && task.doneAt && (now - task.doneAt >= ONE_DAY_MS)) {
+            return false;
+          }
+          return true;
+        });
+        if (topic.tasks.length !== beforeLen) {
+          changed = true;
+        }
+      });
+
+      if (changed) saveData();
+    }
+
+    function saveData() {
+      localStorage.setItem('customTopicChecklist', JSON.stringify(topics));
+    }
+
+    function addTopic() {
+      const input = document.getElementById('topicInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      topics.push({
+        id: 'topic-' + Date.now(),
+        name: name,
+        tasks: []
+      });
+
+      input.value = '';
+      saveData();
+      render();
+    }
+
+    function deleteTopic(topicId) {
+      if (!confirm('이 주제와 포함된 할 일을 모두 삭제할까요?')) return;
+      topics = topics.filter(t => t.id !== topicId);
+      saveData();
+      render();
+    }
+
+    function startEditTopic(topicId, spanEl) {
+      const topic = topics.find(t => t.id === topicId);
+      if (!topic) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-topic-input';
+      input.value = topic.name;
+
+      let isFinished = false;
+      const finishEdit = () => {
+        if (isFinished) return;
+        isFinished = true;
+        const newName = input.value.trim();
+        if (newName) {
+          topic.name = newName;
+          saveData();
+        }
+        render();
+      };
+
+      input.addEventListener('blur', finishEdit);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          isFinished = true;
+          render();
+        }
+      });
+
+      spanEl.replaceWith(input);
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    function addTask(topicId) {
+      const input = document.getElementById(`taskInput-${topicId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const topic = topics.find(t => t.id === topicId);
+      if (topic) {
+        topic.tasks.push({
+          id: Date.now(),
+          text: text,
+          done: false,
+          doneAt: null
+        });
+      }
+
+      input.value = '';
+      saveData();
+      render();
+    }
+
+    function toggleTask(topicId, taskId) {
+      const topic = topics.find(t => t.id === topicId);
+      if (!topic) return;
+
+      const task = topic.tasks.find(t => t.id === taskId);
+      if (task) {
+        task.done = !task.done;
+        task.doneAt = task.done ? Date.now() : null;
+      }
+      saveData();
+      render();
+    }
+
+    function startEditTask(topicId, taskId, spanEl) {
+      const topic = topics.find(t => t.id === topicId);
+      if (!topic) return;
+
+      const task = topic.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-task-input';
+      input.value = task.text;
+
+      let isFinished = false;
+      const finishEdit = () => {
+        if (isFinished) return;
+        isFinished = true;
+        const newText = input.value.trim();
+        if (newText) {
+          task.text = newText;
+          saveData();
+        }
+        render();
+      };
+
+      input.addEventListener('blur', finishEdit);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          isFinished = true;
+          render();
+        }
+      });
+
+      spanEl.replaceWith(input);
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    function clearAllDone() {
+      topics.forEach(topic => {
+        topic.tasks = topic.tasks.filter(t => !t.done);
+      });
+      saveData();
+      render();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function render() {
+      cleanExpiredTasks();
+
+      const containerEl = document.getElementById('categoryList');
+      containerEl.innerHTML = topics.map(topic => {
+        const tasksHtml = topic.tasks.map((task, idx) => `
+          <li class="task-card ${task.done ? 'done' : ''}" data-index="${idx}" data-topic="${topic.id}">
+            <div class="task-left">
+              <input type="checkbox" class="circle-checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${topic.id}', ${task.id})">
+              <span class="task-text" onclick="startEditTask('${topic.id}', ${task.id}, this)">${escapeHtml(task.text)}</span>
+            </div>
+            <div class="drag-handle" aria-label="순서 이동">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </li>
+        `).join('');
+
+        return `
+          <div class="section-block">
+            <div class="section-header">
+              <span class="section-title" onclick="startEditTopic('${topic.id}', this)">${escapeHtml(topic.name)}</span>
+              <button class="delete-topic-btn" onclick="deleteTopic('${topic.id}')">삭제</button>
+            </div>
+            <div class="add-task-box">
+              <input type="text" id="taskInput-${topic.id}" placeholder="오늘 할 일 추가하기" onkeypress="if(event.key==='Enter') addTask('${topic.id}')">
+              <button onclick="addTask('${topic.id}')">추가</button>
+            </div>
+            <ul class="task-list" id="list-${topic.id}">
+              ${tasksHtml}
+            </ul>
+          </div>
+        `;
+      }).join('');
+
+      initSmoothDragAndDrop();
+    }
+
+    function initSmoothDragAndDrop() {
+      const lists = document.querySelectorAll('.task-list');
+
+      lists.forEach(list => {
+        list.querySelectorAll('.drag-handle').forEach(handle => {
+          handle.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const draggedItem = handle.closest('.task-card');
+            let pointerOffsetY = e.clientY - draggedItem.getBoundingClientRect().top;
+
+            draggedItem.classList.add('dragging');
+            handle.setPointerCapture(e.pointerId);
+
+            const updateDraggedPosition = (clientY) => {
+              const currentTop = draggedItem.getBoundingClientRect().top;
+              const currentTransform = new DOMMatrix(getComputedStyle(draggedItem).transform).m42;
+              const layoutTop = currentTop - currentTransform;
+              const targetY = (clientY - pointerOffsetY) - layoutTop;
+              draggedItem.style.transform = `translate3d(0, ${targetY}px, 0) scale(1.02)`;
+            };
+
+            updateDraggedPosition(e.clientY);
+
+            const animateSwap = (targetSibling, insertBeforeTarget) => {
+              const cards = [...list.querySelectorAll('.task-card:not(.dragging)')];
+              const oldTops = new Map();
+              cards.forEach(c => oldTops.set(c, c.getBoundingClientRect().top));
+
+              list.insertBefore(draggedItem, insertBeforeTarget ? targetSibling : targetSibling.nextSibling);
+
+              cards.forEach(c => {
+                const newTop = c.getBoundingClientRect().top;
+                const deltaY = oldTops.get(c) - newTop;
+                if (deltaY !== 0) {
+                  c.style.transition = 'none';
+                  c.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                  requestAnimationFrame(() => {
+                    c.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+                    c.style.transform = '';
+                  });
+                }
+              });
+            };
+
+            const onPointerMove = (moveEvent) => {
+              updateDraggedPosition(moveEvent.clientY);
+
+              const draggedRect = draggedItem.getBoundingClientRect();
+              const draggedCenterY = draggedRect.top + draggedRect.height / 2;
+
+              const siblings = [...list.querySelectorAll('.task-card:not(.dragging)')];
+              for (const sibling of siblings) {
+                const rect = sibling.getBoundingClientRect();
+                const centerY = rect.top + rect.height / 2;
+
+                if (draggedItem.compareDocumentPosition(sibling) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                  if (draggedCenterY > centerY) {
+                    animateSwap(sibling, false);
+                    updateDraggedPosition(moveEvent.clientY);
+                    break;
+                  }
+                } else {
+                  if (draggedCenterY < centerY) {
+                    animateSwap(sibling, true);
+                    updateDraggedPosition(moveEvent.clientY);
+                    break;
+                  }
+                }
+              }
+            };
+
+            const onPointerUp = () => {
+              handle.releasePointerCapture(e.pointerId);
+              handle.removeEventListener('pointermove', onPointerMove);
+              handle.removeEventListener('pointerup', onPointerUp);
+
+                if (deltaY !== 0) {
+                  c.style.transition = 'none';
+                  c.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                  requestAnimationFrame(() => {
+                    c.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+                    c.style.transform = '';
+                  });
+                }
+              });
+            };
+
+            const onPointerMove = (moveEvent) => {
+              updateDraggedPosition(moveEvent.clientY);
+
+              const draggedRect = draggedItem.getBoundingClientRect();
+              const draggedCenterY = draggedRect.top + draggedRect.height / 2;
+
+              const siblings = [...list.querySelectorAll('.task-card:not(.dragging)')];
+              for (const sibling of siblings) {
+                const rect = sibling.getBoundingClientRect();
+                const centerY = rect.top + rect.height / 2;
+
+                if (draggedItem.compareDocumentPosition(sibling) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                  if (draggedCenterY > centerY) {
+                    animateSwap(sibling, false);
+                    updateDraggedPosition(moveEvent.clientY);
+                    break;
+                  }
+                } else {
+                  if (draggedCenterY < centerY) {
+                    animateSwap(sibling, true);
+                    updateDraggedPosition(moveEvent.clientY);
+                    break;
+                  }
+                }
+              }
+            };
+
+            const onPointerUp = () => {
+              handle.releasePointerCapture(e.pointerId);
+              handle.removeEventListener('pointermove', onPointerMove);
+              handle.removeEventListener('pointerup', onPointerUp);
+
+              draggedItem.classList.remove('dragging');
+              draggedItem.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+              draggedItem.style.transform = '';
+
+              const topicId = draggedItem.dataset.topic;
+              const topic = topics.find(t => t.id === topicId);
+              if (topic) {
+                const newOrderIndices = [...list.querySelectorAll('.task-card')].map(card => Number(card.dataset.index));
+                topic.tasks = newOrderIndices.map(i => topic.tasks[i]);
+              }
+
+              saveData();
+              setTimeout(render, 210);
+            };
+
+            handle.addEventListener('pointermove', onPointerMove);
+            handle.addEventListener('pointerup', onPointerUp);
+          });
+        });
+      });
+    }
+
+    render();
+    setInterval(render, 60000);
+  </script>
+</body>
+</html>
