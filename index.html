@@ -1,3 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="체크리스트">
+  <title>체크리스트</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --card-bg: #f2f2f7;
+      --card-drag: #ffffff;
+      --input-bg: #f2f2f7;
+      --text-main: #111111;
+      --text-sub: #777777;
+      --text-done: #a0a0a5;
+      --border-circle: #b0b0b5;
+      --check-fill: #222222;
+      --check-mark: #ffffff;
+      --handle-color: #999999;
+      --btn-bg: #e5e5ea;
+      --btn-text: #111111;
+      --drag-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+      --divider: #e5e5ea;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #000000;
+        --card-bg: #1c1c1e;
+        --card-drag: #2c2c2e;
+        --input-bg: #1c1c1e;
+        --text-main: #f2f2f7;
+        --text-sub: #8e8e93;
+        --text-done: #545458;
+        --border-circle: #636366;
+        --check-fill: #e5e5ea;
+        --check-mark: #000000;
+        --handle-color: #636366;
+        --btn-bg: #2c2c2e;
+        --btn-text: #f2f2f7;
+        --drag-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+        --divider: #2c2c2e;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: env(safe-area-inset-top, 20px) 16px 90px;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      padding-top: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .app-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .clear-done-btn {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .clear-done-btn:active {
+      opacity: 0.7;
+    }
+
+    /* 새 주제(과목) 추가 영역 */
+    .add-topic-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .add-topic-box input {
+      flex: 1;
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      border: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .add-topic-box input::placeholder {
+      color: var(--text-sub);
+    }
+
+    .add-topic-box button {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      padding: 0 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .add-topic-box button:active {
+      opacity: 0.7;
+    }
+
+    /* 주제 섹션 */
+    .section-block {
+      margin-bottom: 28px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: text;
+    }
+
+    .edit-topic-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--text-sub);
+      color: var(--text-main);
+      font-size: 1.05rem;
+      font-weight: 700;
+      outline: none;
+      width: 70%;
+    }
+
+    .delete-topic-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .delete-topic-btn:active {
+      opacity: 0.6;
+    }
+
+    /* 주제 글자 아래 할 일 추가 입력창 */
+    .add-task-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .add-task-box input {
+      flex: 1;
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      border: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .add-task-box input::placeholder {
+      color: var(--text-sub);
+    }
+
+    .add-task-box button {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .add-task-box button:active {
+      opacity: 0.7;
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .task-card {
+      background-color: var(--card-bg);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+      will-change: transform;
+    }
+
+    .task-card.dragging {
+      background-color: var(--card-drag);
+      box-shadow: var(--drag-shadow);
+      z-index: 999;
+      position: relative;
+      transition: none !important;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .circle-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border: 1.8px solid var(--border-circle);
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .circle-checkbox:checked {
+      background-color: var(--check-fill);
+      border-color: var(--check-fill);
+    }
+
+    .circle-checkbox:checked::after {
+      content: "";
+      width: 5px;
+      height: 10px;
+      border: solid var(--check-mark);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 1rem;
+      color: var(--text-main);
+      line-height: 1.4;
+      word-break: break-word;
+      cursor: text;
+      padding: 2px 0;
+      transition: color 0.2s;
+    }
+
+    .task-card.done .task-text {
+      color: var(--text-done);
+      text-decoration: line-through;
+    }
+
+    .edit-task-input {
+      flex: 1;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--text-sub);
+      color: var(--text-main);
+      font-size: 1rem;
+      line-height: 1.4;
+      padding: 2px 0;
+      outline: none;
+      border-radius: 0;
+    }
+
+    .drag-handle {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .drag-handle span {
+      display: block;
+      width: 16px;
+      height: 1.8px;
+      background-color: var(--handle-color);
+      border-radius: 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="top-bar">
+      <div class="app-title">체크리스트</div>
+      <button class="clear-done-btn" onclick="clearAllDone()">한 일 모두 지우기</button>
+    </div>
+
+    <div class="add-topic-box">
+      <input type="text" id="topicInput" placeholder="새 주제 추가 (예: 물리, 세계사)" onkeypress="if(event.key==='Enter') addTopic()">
+      <button onclick="addTopic()">주제 추가</button>
+    </div>
+
+    <div id="categoryList"></div>
+  </div>
   <script>
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
